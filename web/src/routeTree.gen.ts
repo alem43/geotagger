@@ -10,30 +10,20 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ProfileProfileRouteImport } from './routes/profile/profile'
-import { Route as HomePageHomePageOutRouteImport } from './routes/homePage/homePageOut'
-import { Route as HomePageHomePageInRouteImport } from './routes/homePage/homePageIn'
-import { Route as AuthSignUpRouteImport } from './routes/auth/signUp'
 import { Route as AuthSignInRouteImport } from './routes/auth/signIn'
+import { Route as AuthSignUpRouteImport } from './routes/auth/signUp'
+import { Route as HomePageHomePageInRouteImport } from './routes/homePage/homePageIn'
+import { Route as HomePageHomePageOutRouteImport } from './routes/homePage/homePageOut'
+import { Route as ProfileProfileRouteImport } from './routes/profile/profile'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProfileProfileRoute = ProfileProfileRouteImport.update({
-  id: '/profile/profile',
-  path: '/profile/profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HomePageHomePageOutRoute = HomePageHomePageOutRouteImport.update({
-  id: '/homePage/homePageOut',
-  path: '/homePage/homePageOut',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HomePageHomePageInRoute = HomePageHomePageInRouteImport.update({
-  id: '/homePage/homePageIn',
-  path: '/homePage/homePageIn',
+const AuthSignInRoute = AuthSignInRouteImport.update({
+  id: '/auth/signIn',
+  path: '/auth/signIn',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthSignUpRoute = AuthSignUpRouteImport.update({
@@ -41,9 +31,19 @@ const AuthSignUpRoute = AuthSignUpRouteImport.update({
   path: '/auth/signUp',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthSignInRoute = AuthSignInRouteImport.update({
-  id: '/auth/signIn',
-  path: '/auth/signIn',
+const HomePageHomePageInRoute = HomePageHomePageInRouteImport.update({
+  id: '/homePage/homePageIn',
+  path: '/homePage/homePageIn',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HomePageHomePageOutRoute = HomePageHomePageOutRouteImport.update({
+  id: '/homePage/homePageOut',
+  path: '/homePage/homePageOut',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileProfileRoute = ProfileProfileRouteImport.update({
+  id: '/profile/profile',
+  path: '/profile/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -117,25 +117,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/profile/profile': {
-      id: '/profile/profile'
-      path: '/profile/profile'
-      fullPath: '/profile/profile'
-      preLoaderRoute: typeof ProfileProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/homePage/homePageOut': {
-      id: '/homePage/homePageOut'
-      path: '/homePage/homePageOut'
-      fullPath: '/homePage/homePageOut'
-      preLoaderRoute: typeof HomePageHomePageOutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/homePage/homePageIn': {
-      id: '/homePage/homePageIn'
-      path: '/homePage/homePageIn'
-      fullPath: '/homePage/homePageIn'
-      preLoaderRoute: typeof HomePageHomePageInRouteImport
+    '/auth/signIn': {
+      id: '/auth/signIn'
+      path: '/auth/signIn'
+      fullPath: '/auth/signIn'
+      preLoaderRoute: typeof AuthSignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/signUp': {
@@ -145,11 +131,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/signIn': {
-      id: '/auth/signIn'
-      path: '/auth/signIn'
-      fullPath: '/auth/signIn'
-      preLoaderRoute: typeof AuthSignInRouteImport
+    '/homePage/homePageIn': {
+      id: '/homePage/homePageIn'
+      path: '/homePage/homePageIn'
+      fullPath: '/homePage/homePageIn'
+      preLoaderRoute: typeof HomePageHomePageInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/homePage/homePageOut': {
+      id: '/homePage/homePageOut'
+      path: '/homePage/homePageOut'
+      fullPath: '/homePage/homePageOut'
+      preLoaderRoute: typeof HomePageHomePageOutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile/profile': {
+      id: '/profile/profile'
+      path: '/profile/profile'
+      fullPath: '/profile/profile'
+      preLoaderRoute: typeof ProfileProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
