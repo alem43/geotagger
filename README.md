@@ -1,183 +1,81 @@
 # Geotagger
 
-Geotagger is a full-stack web application where users upload geotagged photos and challenge others to guess their location on an interactive map.
+A full-stack geography guessing game. Players pin a place on the map, Geotagger turns it into a street-level photo, and other players guess where the photo was taken. Each guess is scored by its distance from the real location.
 
-The closer your guess is to the real location, the higher your score.
+**Live:** https://geotagger-omega.vercel.app
 
----
+Built during the Paroot Academy program from a provided design. The design belongs to paroot.io; the code is mine.
+
+## How it works
+
+1. A signed-in player drops a pin on a Leaflet map.
+2. The API asks Mapillary for the most recent street-level image within 50 m of that point and saves it as a geotag. If there is no image nearby, the player is told to pick another spot.
+3. Other players open a geotag, place their guess on the map, and the API scores it with the haversine formula (great-circle distance in meters).
+4. Each player's three best guesses are shown on their home page.
 
 ## Features
 
-- Upload geotagged images
-- Interactive map guessing system
-- Distance-based scoring algorithm
-- Authentication (login/register)
-- User profiles with uploaded locations
-- Fast, optimized frontend (Vite + React)
-- Full-stack architecture (frontend + backend)
+- Email/password auth: bcrypt hashing, server-side sessions in an httpOnly cookie
+- Profile picture upload with type and size validation (JPEG/PNG/WebP, max 5 MB)
+- Geotag creation backed by Mapillary street-level imagery
+- Distance-based scoring and personal top-3 guesses
+- Reverse geocoding (Geoapify) to show the place name of a geotag
+- Responsive layout, mobile through desktop
 
----
+## Stack
 
-## Tech Stack
+| Layer    | Tech                                                         |
+| -------- | ------------------------------------------------------------ |
+| Frontend | React 19, TypeScript, TanStack Start/Router, Tailwind CSS 4, React Hook Form + Zod, Leaflet |
+| Backend  | Node.js, Hono, TypeScript                                    |
+| Database | Turso (libSQL) with Drizzle ORM and migrations               |
+| Hosting  | Vercel (frontend), Render (API)                              |
 
+## Project structure
 
-### Frontend
-- React
-- TypeScript
-- Vite
+```
+api/   Hono API: routes (auth, me, geotags, guesses, health), auth middleware, Drizzle schema and migrations
+web/   TanStack Start app: routes (home, auth, profile), components, styles
+```
 
+## Running locally
 
-### Backend
-
-- Node.js
-- Hono
-
-
-
-### Other
-- Leaflet (maps)
-
----
-
-## Getting Started
-
-### Prerequisites
-- Node.js
-- pnpm
-
----
-
-## Installation
-
-Clone the repository:
+Requires Node.js 20+ and pnpm.
 
 ```bash
-
 git clone https://github.com/alem43/geotagger
 cd geotagger
 
-```
-
-Install dependencies:
-
-```bash
-# frontend
-cd web
-pnpm install
-
-# backend
+# API: http://localhost:8787
 cd api
 pnpm install
-```
-
----
-
-## Running the App
-
-Start backend:
-
-```bash
-cd api
+pnpm db:migrate
 pnpm dev
 
-```
-
-Start frontend:
-
-```bash
+# Web: http://localhost:3000 (second terminal)
 cd web
+pnpm install
 pnpm dev
 ```
 
-Frontend: http://localhost:3000
-Backend: http://localhost:8787
+### Environment variables
 
----
-
-## Project Structure
+`api/.env`
 
 ```
-
-GEOTAGGER/
-│
-├── api/
-│   ├── drizzle/
-│   │   └── meta/
-│   │       ├── 0000\_furry\_jack\_murdock.sql
-│   │       ├── 0001\_lying\_carmella\_unuscione.sql
-│   │       ├── 0002\_wise\_king\_cobra.sql
-│   │       ├── 0004\_tan\_sleepwalker.sql
-│   │       └── 0005\_busy\_ozymandias.sql
-│   │
-│   ├── node\_modules/
-│   ├── src/
-│   │   ├── db/
-│   │   ├── middleware/
-│   │   ├── routes/
-│   │   ├── types/
-│   │   └── index.ts
-│   │
-│   ├── uploads/
-│   ├── .env
-│   ├── .gitignore
-│   ├── drizzle.config.ts
-│   ├── package.json
-│   ├── pnpm-lock.yaml
-│   ├── README.md
-│   ├── sqlite.db
-│   └── tsconfig.json
-│
-├── web/
-│   ├── .tanstack/
-│   ├── .vscode/
-│   ├── node_modules/
-│   ├── public/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── contexts/
-│   │   ├── images/
-│   │   ├── routes/
-│   │   │   ├── auth/
-│   │   │   ├── homePage/
-│   │   │   └── profile/
-│   │   │
-│   │   ├── __root.tsx
-│   │   ├── index.tsx
-│   │   ├── router.tsx
-│   │   ├── routeTree.gen.ts
-│   │   └── styles.css
-│   │
-│   ├── .cta.json
-│   ├── .env
-│   ├── .gitignore
-│   ├── .prettierignore
-│   ├── eslint.config.js
-│   ├── package.json
-│   ├── pnpm-lock.yaml
-│   ├── prettier.config.js
-│   ├── README.md
-│   ├── tsconfig.json
-│   └── vite.config.ts
-```
-
----
-
-## Environment Variables
-
-Create a `.env` file inside the api folder:
-
-```
+TURSO_DATABASE_URL=
+TURSO_AUTH_TOKEN=
 MAPILLARY_TOKEN=
+FRONTEND_URL=http://localhost:3000
 ```
 
-Create a `.env` file inside the web folder:
+`web/.env`
 
 ```
-VITE_API_URL=
+VITE_API_URL=http://localhost:8787
 VITE_GEOAPIFY_KEY=
 ```
 
 ## License
 
-This project is licensed under the MIT License.
-
+MIT

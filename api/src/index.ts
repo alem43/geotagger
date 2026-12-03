@@ -45,31 +45,33 @@ app.get("/protected", (c) => {
   return c.text(`ok protected: ${user.email}`);
 });
 
+const PROFILES_DIR = path.join(process.cwd(), "uploads", "profiles");
+const PROFILE_MIME_TYPES: Record<string, string> = {
+  jpg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+};
+// Matches only names produced by /auth/register (UUID + known extension),
+// so decoded params like "..%2F..%2F.env" can never escape PROFILES_DIR.
+const PROFILE_FILENAME = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
+
 app.get("/uploads/profiles/:filename", async (c) => {
   const filename = c.req.param("filename");
+  const match = PROFILE_FILENAME.exec(filename);
 
-  const filePath = path.join(process.cwd(), "uploads", "profiles", filename);
-
-  if (!fs.existsSync(filePath)) {
+  if (!match) {
     return c.text("File not found", 404);
   }
 
-  const file = fs.readFileSync(filePath);
-
-  const ext = filename.split(".").pop();
-
-  const mimeTypes: Record<string, string> = {
-    jpg: "image/jpeg",
-    jpeg: "image/jpeg",
-    png: "image/png",
-    webp: "image/webp",
-  };
-
-  const contentType = mimeTypes[ext || ""] || "application/octet-stream";
-
-  return c.body(file, 200, {
-    "Content-Type": contentType,
-  });
+  try {
+    const file = await fs.promises.readFile(path.join(PROFILES_DIR, filename));
+    return c.body(file, 200, {
+      "Content-Type": PROFILE_MIME_TYPES[match[1]],
+      "X-Content-Type-Options": "nosniff",
+    });
+  } catch {
+    return c.text("File not found", 404);
+  }
 });
 
 app.route("/geotags", geotagsRoute);

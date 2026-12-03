@@ -24,8 +24,8 @@ const HomePageOut = () => {
             Explore the world with Geotagger!
           </h1>
           <p className="body-p text-dark mb-8 md:mb-4 xl:mt-8">
-            Geotagger is webiste that allowes you to post picture and tag it on
-            the map. Other user than try to locate it via Google Maps.
+            Pin a place on the map and Geotagger turns it into a street-level
+            photo. Other players then try to find where it was taken.
           </p>
           <Link
             to="/auth/signUp"
@@ -66,11 +66,11 @@ const HomePageOut = () => {
       </div>
       <div className="flex flex-col gap-2 mx-auto text-center px-8.5 mb-18">
         <h1 className="header-h5 text-[1.5rem] xl:text-[2.1875rem] xl:tracking-[0.0156rem] text-primary">
-          Try yourself at Geotagger!
+          Try it yourself!
         </h1>
         <p className="body-p text-dark xl:max-w-136 xl:mx-auto">
-          Try to guess the location of image by selecting position on the map.
-          When you guess it, it gives you the error distance.
+          Guess where a photo was taken by picking a spot on the map. After each
+          guess you see how many meters you were off.
         </p>
       </div>
       <div className="flex flex-col gap-[2.685rem] xl:gap-20 px-8.75 mb-9.75 xl:mb-27">
