@@ -1,15 +1,8 @@
-import Header from '@/components/Header'
-import HomePageIn from '@/components/HomePageIn'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
+// Old URL. The home page lives at "/" and picks the signed-in or signed-out view itself.
 export const Route = createFileRoute('/homePage/homePageIn')({
-  component: RouteComponent,
+  beforeLoad: () => {
+    throw redirect({ to: '/' })
+  },
 })
-
-function RouteComponent() {
-  return (
-    <>
-      <HomePageIn />
-    </>
-  )
-}

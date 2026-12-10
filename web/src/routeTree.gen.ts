@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgotPassword'
+import { Route as AuthResetPasswordRouteImport } from './routes/auth/resetPassword'
 import { Route as AuthSignInRouteImport } from './routes/auth/signIn'
 import { Route as AuthSignUpRouteImport } from './routes/auth/signUp'
 import { Route as HomePageHomePageInRouteImport } from './routes/homePage/homePageIn'
@@ -19,6 +21,16 @@ import { Route as ProfileProfileRouteImport } from './routes/profile/profile'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
+  id: '/auth/forgotPassword',
+  path: '/auth/forgotPassword',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
+  id: '/auth/resetPassword',
+  path: '/auth/resetPassword',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthSignInRoute = AuthSignInRouteImport.update({
@@ -49,6 +61,8 @@ const ProfileProfileRoute = ProfileProfileRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth/forgotPassword': typeof AuthForgotPasswordRoute
+  '/auth/resetPassword': typeof AuthResetPasswordRoute
   '/auth/signIn': typeof AuthSignInRoute
   '/auth/signUp': typeof AuthSignUpRoute
   '/homePage/homePageIn': typeof HomePageHomePageInRoute
@@ -57,6 +71,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth/forgotPassword': typeof AuthForgotPasswordRoute
+  '/auth/resetPassword': typeof AuthResetPasswordRoute
   '/auth/signIn': typeof AuthSignInRoute
   '/auth/signUp': typeof AuthSignUpRoute
   '/homePage/homePageIn': typeof HomePageHomePageInRoute
@@ -66,6 +82,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth/forgotPassword': typeof AuthForgotPasswordRoute
+  '/auth/resetPassword': typeof AuthResetPasswordRoute
   '/auth/signIn': typeof AuthSignInRoute
   '/auth/signUp': typeof AuthSignUpRoute
   '/homePage/homePageIn': typeof HomePageHomePageInRoute
@@ -76,6 +94,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth/forgotPassword'
+    | '/auth/resetPassword'
     | '/auth/signIn'
     | '/auth/signUp'
     | '/homePage/homePageIn'
@@ -84,6 +104,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth/forgotPassword'
+    | '/auth/resetPassword'
     | '/auth/signIn'
     | '/auth/signUp'
     | '/homePage/homePageIn'
@@ -92,6 +114,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/auth/forgotPassword'
+    | '/auth/resetPassword'
     | '/auth/signIn'
     | '/auth/signUp'
     | '/homePage/homePageIn'
@@ -101,6 +125,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
+  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   AuthSignInRoute: typeof AuthSignInRoute
   AuthSignUpRoute: typeof AuthSignUpRoute
   HomePageHomePageInRoute: typeof HomePageHomePageInRoute
@@ -115,6 +141,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/forgotPassword': {
+      id: '/auth/forgotPassword'
+      path: '/auth/forgotPassword'
+      fullPath: '/auth/forgotPassword'
+      preLoaderRoute: typeof AuthForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/resetPassword': {
+      id: '/auth/resetPassword'
+      path: '/auth/resetPassword'
+      fullPath: '/auth/resetPassword'
+      preLoaderRoute: typeof AuthResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/signIn': {
@@ -157,6 +197,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
+  AuthResetPasswordRoute: AuthResetPasswordRoute,
   AuthSignInRoute: AuthSignInRoute,
   AuthSignUpRoute: AuthSignUpRoute,
   HomePageHomePageInRoute: HomePageHomePageInRoute,

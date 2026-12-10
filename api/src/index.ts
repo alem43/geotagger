@@ -2,89 +2,68 @@ import "dotenv/config";
 import {serve} from "@hono/node-server";
 import {Hono} from "hono";
 import {cors} from "hono/cors";
-import bcrypt from "bcryptjs";
-import {db} from "./db/db.js";
-import {users, sessions} from "./db/schema.js";
-import {eq} from "drizzle-orm";
-import {requireAuth} from "./middleware/requireAuth.js";
+import {bodyLimit} from "hono/body-limit";
+import {logger} from "hono/logger";
+import {secureHeaders} from "hono/secure-headers";
+import fs from "node:fs";
+import path from "node:path";
 import healthRoute from "./routes/health-route.js";
-import authRoute from "./routes/auth-route.js";
+import authRoute, {PROFILES_DIR} from "./routes/auth-route.js";
 import meRoute from "./routes/me-route.js";
 import geotagsRoute from "./routes/geotags-route.js";
 import guessesRoute from "./routes/guesses-route.js";
-import {logger} from "hono/logger";
-import fs from "fs";
-import path from "path";
+import {csrfProtection} from "./middleware/csrf.js";
+import {ensureSchema} from "./db/ensure.js";
+
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
 
 const app = new Hono();
 
 app.use("*", logger());
-
+app.use("*", secureHeaders({crossOriginResourcePolicy: "cross-origin"}));
+app.use("*", cors({origin: FRONTEND_URL, credentials: true}));
+app.use("*", csrfProtection([FRONTEND_URL]));
+// Registration with a 5 MB picture is the largest request.
 app.use(
   "*",
-  cors({
-    origin: process.env.FRONTEND_URL || "http://localhost:3000",
-    credentials: true,
-  }),
+  bodyLimit({maxSize: 6 * 1024 * 1024, onError: (c) => c.json({error: "Request too large"}, 413)}),
 );
 
-app.get("/", (c) => {
-  return c.text("Hello Hono!");
-});
-
+app.get("/", (c) => c.text("Geotagger API"));
 app.route("/health", healthRoute);
-
 app.route("/auth", authRoute);
-
 app.route("/me", meRoute);
+app.route("/geotags", geotagsRoute);
+app.route("/guesses", guessesRoute);
 
-app.use("/protected", requireAuth);
-
-app.get("/protected", (c) => {
-  const user = c.get("user");
-  return c.text(`ok protected: ${user.email}`);
-});
-
-const PROFILES_DIR = path.join(process.cwd(), "uploads", "profiles");
-const PROFILE_MIME_TYPES: Record<string, string> = {
-  jpg: "image/jpeg",
-  png: "image/png",
-  webp: "image/webp",
-};
-// Matches only names produced by /auth/register (UUID + known extension),
-// so decoded params like "..%2F..%2F.env" can never escape PROFILES_DIR.
+const PROFILE_MIME: Record<string, string> = {jpg: "image/jpeg", png: "image/png", webp: "image/webp"};
+// Only names produced by /auth/register (UUID + known extension), so "..%2F" can't escape the folder.
 const PROFILE_FILENAME = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
 
 app.get("/uploads/profiles/:filename", async (c) => {
   const filename = c.req.param("filename");
   const match = PROFILE_FILENAME.exec(filename);
-
-  if (!match) {
-    return c.text("File not found", 404);
-  }
-
+  if (!match) return c.text("File not found", 404);
   try {
     const file = await fs.promises.readFile(path.join(PROFILES_DIR, filename));
     return c.body(file, 200, {
-      "Content-Type": PROFILE_MIME_TYPES[match[1]],
-      "X-Content-Type-Options": "nosniff",
+      "Content-Type": PROFILE_MIME[match[1]],
+      "Cache-Control": "public, max-age=31536000, immutable",
     });
   } catch {
     return c.text("File not found", 404);
   }
 });
 
-app.route("/geotags", geotagsRoute);
+app.notFound((c) => c.json({error: "Not found"}, 404));
+app.onError((err, c) => {
+  console.error(err);
+  return c.json({error: "Internal server error"}, 500);
+});
 
-app.route("/guesses", guessesRoute);
+ensureSchema().catch((err) => console.error("Schema check failed:", err));
 
 serve(
-  {
-    fetch: app.fetch,
-    port: Number(process.env.PORT) || 8787,
-    hostname: "0.0.0.0",
-  },
-  (info) => {
-    console.log(`Server is running on port ${info.port}`);
-  },
+  {fetch: app.fetch, port: Number(process.env.PORT) || 8787, hostname: "0.0.0.0"},
+  (info) => console.log(`Server is running on port ${info.port}`),
 );

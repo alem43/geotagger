@@ -43,6 +43,13 @@
       "when": 1776273807535,
       "tag": "0005_busy_ozymandias",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796929299903,
+      "tag": "0006_pink_crusher_hogan",
+      "breakpoints": true
     }
   ]
 }

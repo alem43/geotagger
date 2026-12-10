@@ -2,7 +2,7 @@ import Footer from '@/components/Footer'
 import Header from '@/components/Header'
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import * as z from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
@@ -17,7 +17,60 @@ export const Route = createFileRoute('/profile/profile')({
 })
 
 function RouteComponent() {
-  const { isSignedIn, setIsSignedIn, user, setUser } = useAuth()
+  const { isSignedIn, isLoading, user, setUser } = useAuth()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!isLoading && !isSignedIn) navigate({ to: '/auth/signIn' })
+  }, [isLoading, isSignedIn])
+
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [profileMessage, setProfileMessage] = useState('')
+  const [isSavingProfile, setIsSavingProfile] = useState(false)
+
+  const saveProfile = async () => {
+    setIsSavingProfile(true)
+    setProfileMessage('')
+    try {
+      const api = import.meta.env.VITE_API_URL
+      const res = await fetch(`${api}/me`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ firstName, lastName }),
+      })
+      const body = await res.json().catch(() => null)
+      if (!res.ok) {
+        setProfileMessage(body?.error ?? 'Could not save your profile.')
+        return
+      }
+      setUser(body)
+
+      if (currentPassword || newPassword) {
+        const pw = await fetch(`${api}/me/password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ currentPassword, newPassword }),
+        })
+        const pwBody = await pw.json().catch(() => null)
+        if (!pw.ok) {
+          setProfileMessage(pwBody?.error ?? 'Could not change your password.')
+          return
+        }
+        setCurrentPassword('')
+        setNewPassword('')
+      }
+      setProfileMessage('Saved.')
+    } catch {
+      setProfileMessage('Network error. Try again.')
+    } finally {
+      setIsSavingProfile(false)
+    }
+  }
 
   const geotagValuesSchema = z.object({
     lat: z.number().min(-90).max(90),
@@ -39,8 +92,7 @@ function RouteComponent() {
     register,
     handleSubmit,
     setValue,
-    watch,
-    formState: { errors, isSubmitting },
+    formState: { isSubmitting },
   } = useForm<GeotagValues>({
     resolver: zodResolver(geotagValuesSchema),
     defaultValues: {
@@ -85,9 +137,8 @@ function RouteComponent() {
 
   useEffect(() => {
     if (user) {
-      setValue('firstName', user.firstName)
-      setValue('lastName', user.lastName)
-      setValue('email', user.email)
+      setFirstName(user.firstName)
+      setLastName(user.lastName)
     }
   }, [user])
 
@@ -138,11 +189,10 @@ function RouteComponent() {
       if (response.ok) {
         const geotag = await response.json()
         setImageUrl(geotag.imageUrl)
-        console.log('Geotag created:', geotag)
         alert('Geotag created successfully!')
       } else {
-        console.error('Failed to create geotag')
-        alert('Failed to create geotag')
+        const body = await response.json().catch(() => null)
+        alert(body?.error ?? 'Failed to create geotag')
       }
     } catch (error) {
       console.error('Network error:', error)
@@ -176,7 +226,10 @@ function RouteComponent() {
                 <input
                   type="text"
                   className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl"
-                  {...register('firstName')}
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  maxLength={50}
+                  aria-label="First name"
                 />
               </div>
               <div className="flex flex-col gap-2">
@@ -184,27 +237,56 @@ function RouteComponent() {
                 <input
                   type="text"
                   className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl"
-                  {...register('lastName')}
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  maxLength={50}
+                  aria-label="Last name"
                 />
               </div>
             </div>
             <div className="flex flex-col gap-2">
               <p className="body-p text-dark">Email</p>
               <input
-                type="text"
-                className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl"
-                {...register('email')}
+                type="email"
+                className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl opacity-70"
+                value={user?.email ?? ''}
+                readOnly
+                aria-label="Email"
               />
             </div>
             <div className="flex flex-col gap-2">
-              <p className="body-p text-dark">Password</p>
+              <p className="body-p text-dark">Change password</p>
               <input
                 type="password"
+                autoComplete="current-password"
+                placeholder="Current password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl"
+              />
+              <input
+                type="password"
+                autoComplete="new-password"
+                placeholder="New password (8+ characters)"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
                 className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl"
               />
             </div>
           </div>
-          <button className="sign-up-primary">Save profile</button>
+          {profileMessage && (
+            <p className="body-p text-dark text-sm" role="status">
+              {profileMessage}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={saveProfile}
+            disabled={isSavingProfile}
+            className="sign-up-primary disabled:opacity-50"
+          >
+            {isSavingProfile ? 'Saving…' : 'Save profile'}
+          </button>
         </div>
         <form
           onSubmit={handleSubmit(onSubmit)}

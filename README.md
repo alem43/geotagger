@@ -57,7 +57,7 @@ SCREENSHOTS: add files to docs/images/ and uncomment.
 | **Distance scoring** | Great-circle distance in meters, calculated on the server. |
 | **Best guesses** | Each player's top three guesses, ranked by distance. |
 | **Place names** | After a guess, reverse geocoding shows where the photo actually was. |
-| **Accounts** | Email/password sign-up with an optional profile picture, and session-based auth. |
+| **Accounts** | Email/password sign-up with an optional profile picture, session-based auth, profile editing and password reset by email (Resend). |
 | **Responsive** | Layouts for mobile, tablet and desktop. |
 
 ## Architecture
@@ -85,20 +85,32 @@ geotagger/
 Problem: player uploads would need moderation and storage, and most phone photos don't have reliable GPS data.
 Solution: the player picks coordinates and the API fetches the newest Mapillary image within 50 m. Every challenge comes with verified coordinates, and nothing has to be stored except a URL.
 
-**Scoring on the server.**
-The client only sends the guessed coordinates. The API loads the real location, calculates the haversine distance and stores the result, so a player can't send a fake score.
+**Scoring on the server, answers never on the client.**
+The client only sends the guessed coordinates. The API loads the real location, calculates the haversine distance and stores the result, so a player can't send a fake score. The list of uploads carries no coordinates; the real location is returned only after a guess. Each player gets one guess per location and can't guess their own uploads, so best scores can't be farmed.
 
 **Sessions that work across domains.**
-The frontend (Vercel) and the API (Render) run on different domains. Sessions live in the database, and the token goes in an `HttpOnly` cookie. In production the cookie is `Secure; SameSite=None` so it works cross-site. Locally it falls back to `SameSite=Lax`.
+The frontend (Vercel) and the API (Render) run on different domains. Sessions live in the database, and the token goes in an `HttpOnly` cookie. Called cross-site, the production cookie is `Secure; SameSite=None`; behind the `/api` proxy (below) it's a first-party `SameSite=Lax` cookie, which Safari and Brave accept. Locally it's `SameSite=Lax`. Session tokens are stored as SHA-256 hashes and expire after 30 days. Because the cookie is sent cross-site, every state-changing request must carry the frontend's `Origin` and a JSON body (multipart only for sign-up), which blocks CSRF.
+
+**Abuse limits.**
+Failed logins are rate-limited per IP and per account, sign-ups per IP, and Mapillary lookups, uploads and guesses per user, so the shared Mapillary token can't be drained.
 
 **Safe file handling.**
-Profile pictures are checked against a type allowlist (JPEG, PNG, WebP) and a 5 MB limit, and saved under random UUID names. The route that serves them only accepts names in that exact format, so encoded `../` paths can't reach other files on the server.
+Profile pictures are identified by their file signature, not the browser-sent type (JPEG, PNG, WebP only), with a 5 MB limit, and saved under random UUID names. The route that serves them only accepts names in that exact format, so encoded `../` paths can't reach other files on the server.
 
 **Leaflet without SSR crashes.**
 Leaflet touches `window` as soon as it loads, which breaks server rendering. The map is imported dynamically on the client, so the page still renders on the server and the map loads right after.
 
 **Keeping dependencies patched.**
 TanStack Start was upgraded to a release that fixes a known XSS vulnerability (CVE-2026-102989). The target version was chosen to stay compatible with the project's Vite 7 setup instead of forcing a major build-tool upgrade.
+
+## Deploying: one domain for the browser
+
+Safari and Brave block cookies sent to another site, so in production the frontend proxies `/api/*` to the API and the browser only ever talks to the Vercel domain.
+
+- **Vercel (web):** `VITE_API_URL=/api`, `API_PROXY_TARGET=https://<your-api>.onrender.com`, `API_PROXY_SECRET=<random string>`
+- **Render (api):** `PROXY_SECRET=<the same string>`, `NODE_ENV=production`, `FRONTEND_URL=https://geotagger-omega.vercel.app`
+
+With `PROXY_SECRET` set, the API issues a first-party `SameSite=Lax` cookie and reads the client IP for rate limits from Vercel's `X-Real-IP`, but only on requests carrying the secret.
 
 ## Running locally
 
@@ -127,7 +139,10 @@ TURSO_DATABASE_URL=
 TURSO_AUTH_TOKEN=
 MAPILLARY_TOKEN=
 FRONTEND_URL=http://localhost:3000
+NODE_ENV=development
 ```
+
+See `api/.env.example`.
 
 `web/.env`
 

@@ -1,43 +1,61 @@
 import {Hono} from "hono";
+import bcrypt from "bcryptjs";
+import {and, eq, ne} from "drizzle-orm";
+import {getCookie} from "hono/cookie";
 import {db} from "../db/db.js";
-import {users, sessions} from "../db/schema.js";
-import {eq} from "drizzle-orm";
+import {sessions, users} from "../db/schema.js";
+import type {User} from "../db/schema.js";
+import {hashToken, publicUser} from "../lib/session.js";
+import {isText} from "../lib/validate.js";
+import {requireAuth} from "../middleware/requireAuth.js";
+import {RateLimiter, tooMany} from "../middleware/rateLimit.js";
 
-const meRoute = new Hono();
+const passwordChanges = new RateLimiter(10, 15 * 60_000);
 
-meRoute.get("/", async (c) => {
-  const cookieReturn = c.req.header("cookie");
-  if (!cookieReturn) return c.text("Unauthorized", 401);
+const meRoute = new Hono<{Variables: {user: User}}>();
+meRoute.use("*", requireAuth);
 
-  const cookieParts = cookieReturn.split("; ");
-  const sessionPart = cookieParts.find((p) => p.startsWith("session="));
-  const sessionToken = sessionPart?.split("=")[1];
-  if (!sessionToken) return c.text("Unauthorized", 401);
+meRoute.get("/", (c) => c.json(publicUser(c.get("user"))));
 
-  const sessionRows = await db
-    .select()
-    .from(sessions)
-    .where(eq(sessions.token, sessionToken))
-    .limit(1);
-  if (sessionRows.length === 0) return c.text("Unauthorized", 401);
+meRoute.patch("/", async (c) => {
+  const user = c.get("user");
+  const body = await c.req.json().catch(() => null);
+  const firstName = body?.firstName;
+  const lastName = body?.lastName;
+  if (!isText(firstName, 1, 50) || !isText(lastName, 1, 50)) {
+    return c.json({error: "First and last name must be 1 to 50 characters."}, 400);
+  }
+  const patch = {firstName: firstName.trim(), lastName: lastName.trim()};
+  await db.update(users).set(patch).where(eq(users.id, user.id));
+  return c.json(publicUser({...user, ...patch}));
+});
 
-  const session = sessionRows[0];
+meRoute.post("/password", async (c) => {
+  const user = c.get("user");
+  const wait = passwordChanges.blocked(user.id);
+  if (wait) return tooMany(c, wait);
 
-  const userRows = await db
-    .select()
-    .from(users)
-    .where(eq(users.id, session.userId))
-    .limit(1);
-  if (userRows.length === 0) return c.text("Unauthorized", 401);
+  const body = await c.req.json().catch(() => null);
+  const current = body?.currentPassword;
+  const next = body?.newPassword;
+  if (typeof current !== "string" || typeof next !== "string") {
+    return c.json({error: "Enter your current and new password."}, 400);
+  }
+  if (next.length < 8 || next.length > 200) {
+    return c.json({error: "New password must be 8 to 200 characters."}, 400);
+  }
+  if (!(await bcrypt.compare(current, user.passwordHash))) {
+    passwordChanges.hit(user.id);
+    return c.json({error: "Current password is wrong."}, 403);
+  }
 
-  const user = userRows[0];
-
-  return c.json({
-    id: user.id,
-    email: user.email,
-    firstName: user.firstName,
-    lastName: user.lastName,
-  });
+  await db.update(users).set({passwordHash: await bcrypt.hash(next, 10)}).where(eq(users.id, user.id));
+  // Sign out every other device; keep this one.
+  const token = getCookie(c, "session") ?? "";
+  await db
+    .delete(sessions)
+    .where(and(eq(sessions.userId, user.id), ne(sessions.token, hashToken(token))));
+  return c.json({ok: true});
 });
 
 export default meRoute;

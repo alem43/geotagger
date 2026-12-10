@@ -1,4 +1,3 @@
-import React from 'react'
 import logoFooter from '../images/logo-footer.svg'
 import logoFooterFull from '../images/footer-logo-full.svg'
 

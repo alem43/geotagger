@@ -9,8 +9,6 @@ import { useAuth } from '@/contexts/AuthContext'
 import Header from '@/components/Header'
 import backgroundImage from '../../images/background-image.png'
 import backgroundImageBig from '../../images/background-image-bigscreen.png'
-import profilePictureDefault from '../../images/profile-picture-default.png'
-import mobileProfilePictureDefault from '../../images/mobile-profile-picture-default.svg'
 import geotaggerLogo from '../../images/geotagger-logo.svg'
 import logoBig from '../../images/logo-big.png'
 import geotaggerPatter from '../../images/geotagger-patern.png'
@@ -25,7 +23,7 @@ function RouteComponent() {
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters')
-      .max(20),
+      .max(200),
   })
 
   type SignInValues = z.infer<typeof signInValuesSchema>
@@ -103,6 +101,10 @@ function RouteComponent() {
                       setIsSignedIn(true)
                       navigate({ to: '/' })
                     }
+                  } else if (response.status === 429) {
+                    setServerError(
+                      'Too many attempts. Wait a few minutes and try again.',
+                    )
                   } else {
                     setServerError('Invalid email or password')
                   }
@@ -135,6 +137,12 @@ function RouteComponent() {
                   id="password"
                 />
                 <ErrorText>{errors.password?.message}</ErrorText>
+                <Link
+                  to="/auth/forgotPassword"
+                  className="text-primary text-sm self-end"
+                >
+                  Forgot password?
+                </Link>
               </div>
               <button type="submit" className="sign-in-primary">
                 Sign in

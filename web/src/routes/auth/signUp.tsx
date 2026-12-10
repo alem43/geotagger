@@ -155,13 +155,14 @@ function RouteComponent() {
                     setIsSignedIn(true)
                     navigate({ to: '/' })
                   } else {
-                    const errorText = await response.text()
-                    console.error('Registration failed:', errorText)
-                    alert(`Registration failed: ${errorText}`)
+                    const body = await response.json().catch(() => null)
+                    alert(
+                      `Registration failed: ${body?.error ?? 'Please try again.'}`,
+                    )
                   }
                 } catch (error) {
                   console.error('Network error:', error)
-                  alert('Network error - is your backend running?')
+                  alert('Network error. Check your connection and try again.')
                 }
               })}
               className="flex flex-col gap-4 max-w-105"

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import { lazy, Suspense } from 'react'
@@ -9,24 +9,54 @@ const Map = lazy(() => import('@/components/Map'))
 interface Geotag {
   id: string
   imageUrl: string
-  lat: number
-  lng: number
-  createdAt: string
+  createdAt: number
+  mine: boolean
+  guessed: boolean
+}
+
+// Neutral start for the guess marker. Never the answer: the API doesn't send it before a guess.
+const WORLD_CENTER: [number, number] = [20, 0]
+
+function useWindowWidth() {
+  const [width, setWidth] = useState(() =>
+    typeof window === 'undefined' ? 1280 : window.innerWidth,
+  )
+
+  useEffect(() => {
+    const handleResize = () => setWidth(window.innerWidth)
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  return width
+}
+
+async function errorMessage(res: Response, fallback: string) {
+  try {
+    const body = await res.json()
+    return typeof body?.error === 'string' ? body.error : fallback
+  } catch {
+    return fallback
+  }
 }
 
 const HomePageIn = () => {
   const [recentUploads, setRecentUploads] = useState<Geotag[]>([])
+  const [hasMore, setHasMore] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const [activeUploadId, setActiveUploadId] = useState<string | null>(null)
-
-  const [markerPosition, setMarkerPosition] = useState<[number, number]>([
-    48.864716, 2.349014,
-  ])
+  const [markerPosition, setMarkerPosition] =
+    useState<[number, number]>(WORLD_CENTER)
 
   const [locationAddress, setLocationAddress] = useState('')
   const [errorDistance, setErrorDistance] = useState('')
+  const [guessError, setGuessError] = useState('')
+  const [isGuessing, setIsGuessing] = useState(false)
+
+  const activeUpload = recentUploads.find((u) => u.id === activeUploadId)
 
   const handleMarkerDragEnd = (newLat: number, newLng: number) => {
     setMarkerPosition([newLat, newLng])
@@ -45,108 +75,105 @@ const HomePageIn = () => {
     }
   }
 
-  const openModal = (uploadId: string, lat: number, lng: number) => {
+  const openModal = (uploadId: string) => {
     setActiveUploadId(uploadId)
-    setMarkerPosition([lat, lng])
+    setMarkerPosition(WORLD_CENTER)
+    setErrorDistance('')
+    setLocationAddress('')
+    setGuessError('')
   }
 
   const closeModal = () => {
     setActiveUploadId(null)
     setErrorDistance('')
     setLocationAddress('')
+    setGuessError('')
   }
 
   const handleGuess = async () => {
-    if (!activeUploadId) return
+    if (!activeUploadId || isGuessing) return
+    setIsGuessing(true)
+    setGuessError('')
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/guesses`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          geotagId: activeUploadId,
+          lat: markerPosition[0],
+          lng: markerPosition[1],
+        }),
+      })
 
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/guesses`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        geotagId: activeUploadId,
-        lat: markerPosition[0],
-        lng: markerPosition[1],
-      }),
-    })
-
-    const data = await response.json()
-
-    if (response.ok) {
-      setErrorDistance(`${data.distanceMeters} m`)
-
-      const activeUpload = recentUploads.find((u) => u.id === activeUploadId)
-
-      if (activeUpload) {
-        await fetchAddress(activeUpload.lat, activeUpload.lng)
+      if (!response.ok) {
+        setGuessError(await errorMessage(response, 'Guess failed. Try again.'))
+        return
       }
+
+      const data: { distanceMeters: number; lat: number; lng: number } =
+        await response.json()
+      setErrorDistance(`${data.distanceMeters} m`)
+      setRecentUploads((list) =>
+        list.map((u) => (u.id === activeUploadId ? { ...u, guessed: true } : u)),
+      )
+      fetchTopGuesses()
+      await fetchAddress(data.lat, data.lng)
+    } catch (err) {
+      console.error('Guess failed:', err)
+      setGuessError('Network error. Try again.')
+    } finally {
+      setIsGuessing(false)
     }
   }
 
+  const loadUploads = async (offset: number) => {
+    const response = await fetch(
+      `${import.meta.env.VITE_API_URL}/geotags/recent?offset=${offset}`,
+      { credentials: 'include' },
+    )
+    if (!response.ok) throw new Error(String(response.status))
+    const data: { items: Geotag[]; hasMore: boolean } = await response.json()
+    setRecentUploads((list) => (offset === 0 ? data.items : [...list, ...data.items]))
+    setHasMore(data.hasMore)
+  }
+
   useEffect(() => {
-    const fetchRecentUploads = async () => {
-      try {
-        setIsLoading(true)
-        const response = await fetch(
-          `${import.meta.env.VITE_API_URL}/geotags/recent`,
-          {
-            credentials: 'include',
-          },
-        )
-
-        if (response.ok) {
-          const data = await response.json()
-          setRecentUploads(data)
-        } else {
-          setError('Failed to load recent uploads')
-        }
-      } catch (err) {
+    loadUploads(0)
+      .catch((err) => {
         console.error('Error fetching uploads:', err)
-        setError('Error loading uploads')
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    fetchRecentUploads()
+        setError('Failed to load recent uploads')
+      })
+      .finally(() => setIsLoading(false))
   }, [])
 
-  function useWindowWidth() {
-    const [width, setWidth] = useState(window.innerWidth)
-
-    useEffect(() => {
-      const handleResize = () => setWidth(window.innerWidth)
-      window.addEventListener('resize', handleResize)
-
-      return () => window.removeEventListener('resize', handleResize)
-    }, [])
-
-    return width
+  const loadMore = async () => {
+    setIsLoadingMore(true)
+    try {
+      await loadUploads(recentUploads.length)
+    } catch (err) {
+      console.error('Error fetching uploads:', err)
+    } finally {
+      setIsLoadingMore(false)
+    }
   }
 
   const [topGuesses, setTopGuesses] = useState<
-    { id: string; distanceMeters: number }[]
+    { id: string; distanceMeters: number; imageUrl: string }[]
   >([])
 
-  useEffect(() => {
-    const fetchTopGuesses = async () => {
-      try {
-        const res = await fetch(
-          `${import.meta.env.VITE_API_URL}/guesses/top3`,
-          {
-            credentials: 'include',
-          },
-        )
-
-        if (!res.ok) return
-
-        const data = await res.json()
-        setTopGuesses(data)
-      } catch (err) {
-        console.error('Failed to load top guesses:', err)
-      }
+  const fetchTopGuesses = async () => {
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/guesses/top3`, {
+        credentials: 'include',
+      })
+      if (res.ok) setTopGuesses(await res.json())
+    } catch (err) {
+      console.error('Failed to load top guesses:', err)
     }
+  }
 
+  useEffect(() => {
     fetchTopGuesses()
   }, [])
 
@@ -216,7 +243,7 @@ const HomePageIn = () => {
                 <div
                   key={upload.id}
                   className="rounded-2xl overflow-hidden w-full h-full max-w-104.75 max-h-48.25 xl:max-h-59.25 cursor-pointer mx-auto"
-                  onClick={() => openModal(upload.id, upload.lat, upload.lng)}
+                  onClick={() => openModal(upload.id)}
                 >
                   <img
                     src={upload.imageUrl || placeholderImage}
@@ -230,9 +257,16 @@ const HomePageIn = () => {
               ))}
             </div>
           )}
-          <button className="sign-in-primary w-full max-w-34.25 mx-auto">
-            Load more
-          </button>
+          {hasMore && (
+            <button
+              type="button"
+              onClick={loadMore}
+              disabled={isLoadingMore}
+              className="sign-in-primary w-full max-w-34.25 mx-auto"
+            >
+              {isLoadingMore ? 'Loading…' : 'Load more'}
+            </button>
+          )}
         </div>
       </div>
       {activeUploadId && (
@@ -245,10 +279,7 @@ const HomePageIn = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <img
-              src={
-                recentUploads.find((u) => u.id === activeUploadId)?.imageUrl ||
-                placeholderImage
-              }
+              src={activeUpload?.imageUrl || placeholderImage}
               alt="Upload"
               className="w-full h-full max-h-[185.5px] sm:max-h-75 xl:max-h-87 xl:max-w-153 object-cover rounded-2xl"
               onError={(e) => {
@@ -285,11 +316,24 @@ const HomePageIn = () => {
                     />
                   </div>
                 </div>
+                {(guessError || activeUpload?.mine) && (
+                  <p className="body-p text-red-500 text-sm" role="alert">
+                    {guessError ||
+                      "This is your upload. Other players will guess it."}
+                  </p>
+                )}
                 <button
+                  type="button"
                   onClick={handleGuess}
-                  className="button-guess w-full xl:max-w-34.25 xl:absolute right-0 bottom-0"
+                  disabled={
+                    isGuessing ||
+                    !!errorDistance ||
+                    activeUpload?.mine ||
+                    activeUpload?.guessed
+                  }
+                  className="button-guess w-full xl:max-w-34.25 xl:absolute right-0 bottom-0 disabled:opacity-50"
                 >
-                  Guess
+                  {activeUpload?.guessed && !errorDistance ? 'Already guessed' : 'Guess'}
                 </button>
               </div>
             </div>

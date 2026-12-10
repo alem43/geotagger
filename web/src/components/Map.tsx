@@ -18,14 +18,17 @@ const Map = ({ position, onMarkerDragEnd }: MapProps) => {
       const { MapContainer, TileLayer, Marker } = await import('react-leaflet')
       await import('leaflet/dist/leaflet.css')
 
+      const [icon, icon2x, shadow] = await Promise.all([
+        import('leaflet/dist/images/marker-icon.png'),
+        import('leaflet/dist/images/marker-icon-2x.png'),
+        import('leaflet/dist/images/marker-shadow.png'),
+      ])
+
       delete (L.Icon.Default.prototype as any)._getIconUrl
       L.Icon.Default.mergeOptions({
-        iconRetinaUrl:
-          'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-        iconUrl:
-          'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-        shadowUrl:
-          'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+        iconRetinaUrl: icon2x.default,
+        iconUrl: icon.default,
+        shadowUrl: shadow.default,
       })
 
       setLeafletComponents({ MapContainer, TileLayer, Marker })
@@ -52,7 +55,10 @@ const Map = ({ position, onMarkerDragEnd }: MapProps) => {
       zoom={1}
       className="w-full h-[15.9688rem] rounded-[19px]"
     >
-      <TileLayer url="https://tile.openstreetmap.de/{z}/{x}/{y}.png" />
+      <TileLayer
+        url="https://tile.openstreetmap.de/{z}/{x}/{y}.png"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      />
       <Marker
         position={position}
         draggable
