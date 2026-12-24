@@ -7,11 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { nitro } from 'nitro/vite'
 
 function securityHeaders(apiUrl: string) {
-  // "/api" (proxied, same origin) is already covered by 'self'.
   const api = apiUrl.startsWith('/') ? '' : new URL(apiUrl).origin
-  // 'unsafe-inline' scripts are needed until SSR hydration scripts carry a nonce,
-  // so the policy is reported, not enforced. Switch the key to
-  // Content-Security-Policy once the browser console shows no reports.
   const csp = [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline'",
@@ -37,8 +33,6 @@ function securityHeaders(apiUrl: string) {
 }
 
 export default defineConfig(({ mode }) => {
-  // '' loads every variable, not only VITE_*: the proxy settings below are
-  // server-only and must never reach the browser bundle.
   const env = loadEnv(mode, process.cwd(), '')
   const proxyTarget = env.API_PROXY_TARGET?.replace(/\/+$/, '')
   return {
@@ -53,7 +47,6 @@ export default defineConfig(({ mode }) => {
     plugins: [
       nitro({
         rollupConfig: { external: [/^@sentry\//] },
-        // The function also proxies /api to Render; 60 s covers a cold start.
         vercel: { functions: { maxDuration: 60 } },
         routeRules: {
           '/**': {
@@ -61,11 +54,6 @@ export default defineConfig(({ mode }) => {
               env.VITE_API_URL || 'http://localhost:8787',
             ),
           },
-          // With API_PROXY_TARGET set (and VITE_API_URL=/api), the browser only
-          // talks to this site, so the session cookie is first-party, which
-          // Safari and Brave require. The secret header lets the API trust the
-          // client IP Vercel puts in X-Real-IP; passing headers also makes Nitro
-          // proxy inside the function rather than via a plain Vercel rewrite.
           ...(proxyTarget
             ? {
                 '/api/**': {

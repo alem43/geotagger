@@ -23,7 +23,6 @@ app.use("*", logger());
 app.use("*", secureHeaders({crossOriginResourcePolicy: "cross-origin"}));
 app.use("*", cors({origin: FRONTEND_URL, credentials: true}));
 app.use("*", csrfProtection([FRONTEND_URL]));
-// Registration with a 5 MB picture is the largest request.
 app.use(
   "*",
   bodyLimit({maxSize: 6 * 1024 * 1024, onError: (c) => c.json({error: "Request too large"}, 413)}),
@@ -37,7 +36,6 @@ app.route("/geotags", geotagsRoute);
 app.route("/guesses", guessesRoute);
 
 const PROFILE_MIME: Record<string, string> = {jpg: "image/jpeg", png: "image/png", webp: "image/webp"};
-// Only names produced by /auth/register (UUID + known extension), so "..%2F" can't escape the folder.
 const PROFILE_FILENAME = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
 
 app.get("/uploads/profiles/:filename", async (c) => {

@@ -50,7 +50,6 @@ meRoute.post("/password", async (c) => {
   }
 
   await db.update(users).set({passwordHash: await bcrypt.hash(next, 10)}).where(eq(users.id, user.id));
-  // Sign out every other device; keep this one.
   const token = getCookie(c, "session") ?? "";
   await db
     .delete(sessions)

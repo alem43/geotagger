@@ -14,7 +14,6 @@ interface Geotag {
   guessed: boolean
 }
 
-// Neutral start for the guess marker. Never the answer: the API doesn't send it before a guess.
 const WORLD_CENTER: [number, number] = [20, 0]
 
 function useWindowWidth() {

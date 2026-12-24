@@ -7,7 +7,6 @@ import geotaggerLogo from '../images/geotagger-logo.svg'
 import logoBig from '../images/logo-big.png'
 import geotaggerPattern from '../images/geotagger-patern.png'
 
-/** The sign-in page layout: form card on the left, brand panel on the right. */
 export default function AuthShell({
   title,
   intro,

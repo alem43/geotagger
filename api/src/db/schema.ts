@@ -41,7 +41,6 @@ export const guesses = sqliteTable("guesses", {
 
 export type User = typeof users.$inferSelect;
 
-// One-time password reset links. Only the SHA-256 of the token is stored.
 export const passwordResets = sqliteTable("password_resets", {
   tokenHash: text("token_hash").primaryKey(),
   userId: text("user_id")

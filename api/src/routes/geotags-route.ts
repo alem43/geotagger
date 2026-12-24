@@ -13,7 +13,6 @@ const previewsByUser = new RateLimiter(120, 10 * MINUTE);
 const createsByUser = new RateLimiter(30, 60 * MINUTE);
 const PAGE_SIZE = 27;
 
-/** Most recent Mapillary photo within 50 m, or null. Throws on upstream failure. */
 async function nearestImage(lat: number, lng: number): Promise<string | null> {
   const params = new URLSearchParams({
     access_token: process.env.MAPILLARY_TOKEN ?? "",
@@ -52,7 +51,6 @@ geotagsRoute.get("/preview", async (c) => {
   }
 });
 
-// Coordinates are never sent here: they are the answer. They are revealed after a guess.
 geotagsRoute.get("/recent", async (c) => {
   const user = c.get("user");
   const offset = Math.min(Math.max(Number(c.req.query("offset")) || 0, 0), 10_000);

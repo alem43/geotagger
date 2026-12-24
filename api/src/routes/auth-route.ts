@@ -20,7 +20,6 @@ const resetRequestsByEmail = new RateLimiter(3, 60 * MINUTE);
 const resetAttemptsByIp = new RateLimiter(20, 15 * MINUTE);
 const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
 
-// Compared against when the email is unknown, so failed logins take the same time either way.
 const UNUSED_HASH = bcrypt.hashSync(crypto.randomUUID(), 10);
 const MAX_PICTURE = 5 * 1024 * 1024;
 export const PROFILES_DIR = path.join(process.cwd(), "uploads", "profiles");
@@ -112,8 +111,6 @@ authRoute.post("/login", async (c) => {
   return c.json(publicUser(user));
 });
 
-// Same answer whether or not the account exists, and the email goes out in the
-// background, so neither the reply nor its timing reveals who has an account.
 authRoute.post("/forgot-password", async (c) => {
   const ip = clientIp(c);
   const wait = resetRequestsByIp.blocked(ip);
@@ -135,7 +132,6 @@ authRoute.post("/forgot-password", async (c) => {
   await db.delete(passwordResets).where(eq(passwordResets.userId, user.id));
   await db.insert(passwordResets).values({tokenHash: hashToken(token), userId: user.id, createdAt: Date.now()});
 
-  // A fragment, not a query string: it never reaches server or CDN logs.
   const link = `${FRONTEND_URL}/auth/resetPassword#token=${token}`;
   sendEmail({to: user.email, ...passwordResetEmail(link, user.firstName)}).catch((err) =>
     console.error("Password reset email failed:", err),

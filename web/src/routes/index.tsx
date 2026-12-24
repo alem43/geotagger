@@ -9,7 +9,6 @@ export const Route = createFileRoute('/')({ component: App })
 function App() {
   const { isSignedIn } = useAuth()
 
-  // Wakes the API (Render free instances sleep) while the visitor reads the page.
   useEffect(() => {
     fetch(`${import.meta.env.VITE_API_URL}/health`).catch(() => {})
   }, [])

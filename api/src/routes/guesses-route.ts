@@ -10,7 +10,6 @@ import {isLat, isLng} from "../lib/validate.js";
 
 const guessesByUser = new RateLimiter(120, 10 * 60_000);
 
-/** Great-circle distance (haversine), meters. */
 function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371000;
   const rad = Math.PI / 180;
@@ -45,7 +44,6 @@ guessesRoute.post("/", async (c) => {
     return c.json({error: "You can't guess a location you uploaded."}, 403);
   }
 
-  // One guess per location, so best scores can't be farmed by retrying.
   const [previous] = await db
     .select({id: guesses.id})
     .from(guesses)

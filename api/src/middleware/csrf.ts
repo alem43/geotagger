@@ -3,16 +3,8 @@ import type {MiddlewareHandler} from "hono";
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const JSON_TYPE = /^application\/(?:[\w.+-]+\+)?json\s*(?:;|$)/i;
 const MULTIPART = /^multipart\/form-data\s*;/i;
-// Only these routes accept file uploads.
 const MULTIPART_PATHS = new Set(["/auth/register"]);
 
-/**
- * The session cookie is SameSite=None (frontend and API are different sites), so the
- * browser attaches it to requests started by any page. Browsers always send Origin on
- * cross-origin POST/PATCH/DELETE and pages cannot forge it. Bodies must be JSON
- * (not CORS-safelisted, so cross-site senders need a preflight that CORS refuses),
- * because c.req.json() ignores Content-Type and would parse a text/plain form.
- */
 export function csrfProtection(allowedOrigins: string[]): MiddlewareHandler {
   const allowed = new Set(allowedOrigins.map((o) => new URL(o).origin));
 
