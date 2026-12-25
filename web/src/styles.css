@@ -258,3 +258,63 @@ code {
     scrollbar-width: none;
   }
 }
+
+:focus-visible {
+  outline: 3px solid var(--dark-color);
+  outline-offset: 3px;
+}
+
+.legal-body h2 {
+  font-family: 'Raleway Variable', 'Raleway', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--dark-color);
+  margin-top: 1rem;
+}
+
+.legal-body ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.legal-body a {
+  color: var(--dark-color);
+  text-decoration: underline;
+}
+
+.button-outline-dark {
+  border-radius: 32px;
+  padding: 0.5rem 1rem;
+  display: flex;
+  justify-content: center;
+  color: var(--dark-color);
+  border: 2px solid var(--dark-color);
+  font-size: 1rem;
+  font-weight: 400;
+  cursor: pointer;
+  background-color: white;
+  transition:
+    background-color 300ms ease-in-out,
+    color 300ms ease-in-out;
+}
+
+.button-outline-dark:hover {
+  background-color: var(--dark-color);
+  color: white;
+}
+
+.button-dark {
+  border-radius: 32px;
+  padding: 0.5rem 1rem;
+  display: flex;
+  justify-content: center;
+  color: white;
+  border: 2px solid var(--dark-color);
+  background-color: var(--dark-color);
+  font-size: 1rem;
+  font-weight: 400;
+  cursor: pointer;
+}

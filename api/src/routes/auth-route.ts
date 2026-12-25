@@ -9,6 +9,7 @@ import {passwordResets, sessions, users} from "../db/schema.js";
 import {createSession, destroySession, hashToken, publicUser} from "../lib/session.js";
 import {passwordResetEmail, sendEmail} from "../lib/email.js";
 import {isEmail, isText, sniffImage} from "../lib/validate.js";
+import {stripMetadata} from "../lib/strip-metadata.js";
 import {RateLimiter, clientIp, tooMany} from "../middleware/rateLimit.js";
 
 const MINUTE = 60_000;
@@ -65,9 +66,11 @@ authRoute.post("/register", async (c) => {
     const bytes = new Uint8Array(await profilePicture.arrayBuffer());
     const ext = sniffImage(bytes);
     if (!ext) return c.json({error: "Profile picture must be a JPEG, PNG or WebP."}, 415);
+    const clean = stripMetadata(bytes, ext);
+    if (!clean) return c.json({error: "Couldn't read that picture. Try another one."}, 415);
     pictureName = `${crypto.randomUUID()}.${ext}`;
     await fs.promises.mkdir(PROFILES_DIR, {recursive: true});
-    await fs.promises.writeFile(path.join(PROFILES_DIR, pictureName), bytes);
+    await fs.promises.writeFile(path.join(PROFILES_DIR, pictureName), clean);
   }
 
   const user = {

@@ -2,10 +2,13 @@ import {Hono} from "hono";
 import bcrypt from "bcryptjs";
 import {and, eq, ne} from "drizzle-orm";
 import {getCookie} from "hono/cookie";
+import fs from "node:fs";
+import path from "node:path";
 import {db} from "../db/db.js";
-import {sessions, users} from "../db/schema.js";
+import {geotags, guesses, passwordResets, sessions, users} from "../db/schema.js";
 import type {User} from "../db/schema.js";
-import {hashToken, publicUser} from "../lib/session.js";
+import {clearSessionCookie, hashToken, publicUser} from "../lib/session.js";
+import {PROFILES_DIR} from "./auth-route.js";
 import {isText} from "../lib/validate.js";
 import {requireAuth} from "../middleware/requireAuth.js";
 import {RateLimiter, tooMany} from "../middleware/rateLimit.js";
@@ -54,6 +57,39 @@ meRoute.post("/password", async (c) => {
   await db
     .delete(sessions)
     .where(and(eq(sessions.userId, user.id), ne(sessions.token, hashToken(token))));
+  return c.json({ok: true});
+});
+
+meRoute.get("/export", async (c) => {
+  const user = c.get("user");
+  const [myGeotags, myGuesses] = await Promise.all([
+    db.select().from(geotags).where(eq(geotags.userId, user.id)),
+    db.select().from(guesses).where(eq(guesses.userId, user.id)),
+  ]);
+  c.header("Content-Disposition", 'attachment; filename="geotagger-data.json"');
+  return c.json({
+    exportedAt: new Date().toISOString(),
+    user: {...publicUser(user), createdAt: user.createdAt},
+    geotags: myGeotags,
+    guesses: myGuesses,
+  });
+});
+
+meRoute.delete("/", async (c) => {
+  const user = c.get("user");
+  await db.batch([
+    db.delete(guesses).where(eq(guesses.userId, user.id)),
+    db.delete(geotags).where(eq(geotags.userId, user.id)),
+    db.delete(passwordResets).where(eq(passwordResets.userId, user.id)),
+    db.delete(sessions).where(eq(sessions.userId, user.id)),
+    db.delete(users).where(eq(users.id, user.id)),
+  ]);
+  if (user.profilePictureUrl) {
+    await fs.promises
+      .rm(path.join(PROFILES_DIR, path.basename(user.profilePictureUrl)), {force: true})
+      .catch((err) => console.error("Profile picture delete failed:", err));
+  }
+  clearSessionCookie(c);
   return c.json({ok: true});
 });
 

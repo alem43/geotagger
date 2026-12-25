@@ -9,6 +9,7 @@ import { useForm } from 'react-hook-form'
 import mobileProfilePictureDefault from '../../images/mobile-profile-picture-default.svg'
 import placeholderImage from '../../images/placeholder-image.png'
 import { lazy, Suspense } from 'react'
+import AccountData from '@/components/AccountData'
 
 const Map = lazy(() => import('@/components/Map'))
 
@@ -203,136 +204,145 @@ function RouteComponent() {
   return (
     <>
       <Header />
-      <div className="flex flex-col xl:flex-row gap-10.5 mx-auto mb-17.25 w-full max-w-85.5 xl:max-w-325 mt-8 xl:mt-10">
-        <div className="flex flex-col w-full h-full xl:max-h-189.75 xl:max-w-105 p-6 pt-4 box-shadow rounded-2xl gap-7.25">
-          <div className="flex flex-col pt-20 pb-16.25 gap-6">
-            <div className="flex flex-col items-center-safe">
-              <img
-                src={
-                  user?.profilePictureUrl
-                    ? `${import.meta.env.VITE_API_URL}/uploads/profiles/${user.profilePictureUrl}`
-                    : mobileProfilePictureDefault
-                }
-                alt="profile picture"
-                className="w-20 h-20 rounded-[50%] mb-6 object-cover"
-              />
-              <p className="header-h4 text-[2.1875rem] text-dark">
-                {user ? `${user.firstName} ${user.lastName}` : 'Loading...'}
+      <main>
+        <div className="flex flex-col xl:flex-row gap-10.5 mx-auto mb-17.25 w-full max-w-85.5 xl:max-w-325 mt-8 xl:mt-10">
+          <div className="flex flex-col w-full h-full xl:max-h-189.75 xl:max-w-105 p-6 pt-4 box-shadow rounded-2xl gap-7.25">
+            <div className="flex flex-col pt-20 pb-16.25 gap-6">
+              <div className="flex flex-col items-center-safe">
+                <img
+                  src={
+                    user?.profilePictureUrl
+                      ? `${import.meta.env.VITE_API_URL}/uploads/profiles/${user.profilePictureUrl}`
+                      : mobileProfilePictureDefault
+                  }
+                  alt=""
+                  className="w-20 h-20 rounded-[50%] mb-6 object-cover"
+                />
+                <p className="header-h4 text-[2.1875rem] text-dark">
+                  {user ? `${user.firstName} ${user.lastName}` : 'Loading...'}
+                </p>
+              </div>
+              <div className="flex flex-col w-full h-full max-h-37 gap-4">
+                <div className="flex flex-col gap-2">
+                  <p className="body-p text-dark">Name</p>
+                  <input
+                    type="text"
+                    className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    maxLength={50}
+                    aria-label="First name"
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <p className="body-p text-dark">Surname</p>
+                  <input
+                    type="text"
+                    className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    maxLength={50}
+                    aria-label="Last name"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <p className="body-p text-dark">Email</p>
+                <input
+                  type="email"
+                  className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl opacity-70"
+                  value={user?.email ?? ''}
+                  readOnly
+                  aria-label="Email"
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <p className="body-p text-dark">Change password</p>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Current password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl"
+                />
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="New password (8+ characters)"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl"
+                />
+              </div>
+            </div>
+            {profileMessage && (
+              <p className="body-p text-dark text-sm" role="status">
+                {profileMessage}
               </p>
-            </div>
-            <div className="flex flex-col w-full h-full max-h-37 gap-4">
-              <div className="flex flex-col gap-2">
-                <p className="body-p text-dark">Name</p>
-                <input
-                  type="text"
-                  className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  maxLength={50}
-                  aria-label="First name"
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <p className="body-p text-dark">Surname</p>
-                <input
-                  type="text"
-                  className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  maxLength={50}
-                  aria-label="Last name"
-                />
-              </div>
-            </div>
-            <div className="flex flex-col gap-2">
-              <p className="body-p text-dark">Email</p>
-              <input
-                type="email"
-                className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl opacity-70"
-                value={user?.email ?? ''}
-                readOnly
-                aria-label="Email"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <p className="body-p text-dark">Change password</p>
-              <input
-                type="password"
-                autoComplete="current-password"
-                placeholder="Current password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl"
-              />
-              <input
-                type="password"
-                autoComplete="new-password"
-                placeholder="New password (8+ characters)"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full h-full max-h-8.5 box-shadow text-dark text-[0.75rem] px-4 py-2 rounded-2xl"
-              />
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={saveProfile}
+              disabled={isSavingProfile}
+              className="sign-up-primary disabled:opacity-50"
+            >
+              {isSavingProfile ? 'Saving…' : 'Save profile'}
+            </button>
+            <AccountData />
           </div>
-          {profileMessage && (
-            <p className="body-p text-dark text-sm" role="status">
-              {profileMessage}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={saveProfile}
-            disabled={isSavingProfile}
-            className="sign-up-primary disabled:opacity-50"
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="flex flex-col w-full h-full min-h-174 xl:max-h-189.75 xl:max-w-105 p-6 pt-4 box-shadow rounded-2xl gap-3.25"
           >
-            {isSavingProfile ? 'Saving…' : 'Save profile'}
-          </button>
-        </div>
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col w-full h-full min-h-174 xl:max-h-189.75 xl:max-w-105 p-6 pt-4 box-shadow rounded-2xl gap-3.25"
-        >
-          <div className="flex flex-col gap-2">
-            {isLoadingImage ? 'Loading...' : 'Upload image:'}
-          </div>
-          <img
-            src={imageUrl || placeholderImage}
-            alt="placeholder image"
-            className="xl:max-h-[215.5px] object-cover rounded-2xl"
-            onError={(e) => {
-              e.currentTarget.src = placeholderImage
-            }}
-          />
-          <input type="hidden" {...register('lat', { valueAsNumber: true })} />
-          <input type="hidden" {...register('lng', { valueAsNumber: true })} />
-          <Suspense fallback={<div>Loading map...</div>}>
-            <Map
-              position={markerPosition}
-              onMarkerDragEnd={handleMarkerDragEnd}
+            <div className="flex flex-col gap-2">
+              {isLoadingImage ? 'Loading...' : 'Upload image:'}
+            </div>
+            <img
+              src={imageUrl || placeholderImage}
+              alt="placeholder image"
+              className="xl:max-h-[215.5px] object-cover rounded-2xl"
+              onError={(e) => {
+                e.currentTarget.src = placeholderImage
+              }}
             />
-          </Suspense>
-          <div className="flex flex-col gap-4">
-            <p className="body-p text-dark text-[1rem]">Location</p>
-            <div className="px-4 py-2">
-              <p className="body-p text-dark text-[1rem] min-h-12">
-                {isLoadingAddress ? 'Loading address...' : address}
-              </p>
+            <input
+              type="hidden"
+              {...register('lat', { valueAsNumber: true })}
+            />
+            <input
+              type="hidden"
+              {...register('lng', { valueAsNumber: true })}
+            />
+            <Suspense fallback={<div>Loading map...</div>}>
+              <Map
+                position={markerPosition}
+                onMarkerDragEnd={handleMarkerDragEnd}
+              />
+            </Suspense>
+            <div className="flex flex-col gap-4">
+              <p className="body-p text-dark text-[1rem]">Location</p>
+              <div className="px-4 py-2">
+                <p className="body-p text-dark text-[1rem] min-h-12">
+                  {isLoadingAddress ? 'Loading address...' : address}
+                </p>
+              </div>
             </div>
+            <button
+              type="submit"
+              className="sign-up-primary"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Adding...' : 'Add place'}
+            </button>
+          </form>
+          <div className="flex flex-col gap-6">
+            <div className="gradient-background rounded-2xl"></div>
+            <div className="gradient-background rounded-2xl"></div>
+            <div className="gradient-background rounded-2xl"></div>
           </div>
-          <button
-            type="submit"
-            className="sign-up-primary"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? 'Adding...' : 'Add place'}
-          </button>
-        </form>
-        <div className="flex flex-col gap-6">
-          <div className="gradient-background rounded-2xl"></div>
-          <div className="gradient-background rounded-2xl"></div>
-          <div className="gradient-background rounded-2xl"></div>
         </div>
-      </div>
+      </main>
       <Footer />
     </>
   )

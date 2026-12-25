@@ -59,6 +59,10 @@ export async function currentUser(c: Context): Promise<User | null> {
   return user ?? null;
 }
 
+export function clearSessionCookie(c: Context) {
+  deleteCookie(c, COOKIE, cookieOpts);
+}
+
 export async function destroySession(c: Context) {
   const token = getCookie(c, COOKIE);
   if (token) await db.delete(sessions).where(eq(sessions.token, hashToken(token)));
