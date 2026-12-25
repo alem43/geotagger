@@ -14,6 +14,7 @@ import geotagsRoute from "./routes/geotags-route.js";
 import guessesRoute from "./routes/guesses-route.js";
 import {csrfProtection} from "./middleware/csrf.js";
 import {ensureSchema} from "./db/ensure.js";
+import {cleanProfilePictures} from "./lib/clean-profile-pictures.js";
 
 const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
 
@@ -60,6 +61,9 @@ app.onError((err, c) => {
 });
 
 ensureSchema().catch((err) => console.error("Schema check failed:", err));
+cleanProfilePictures(PROFILES_DIR)
+  .then(({checked, cleaned}) => console.log(`Profile pictures: ${checked} checked, ${cleaned} cleaned of metadata`))
+  .catch((err) => console.error("Profile picture cleanup failed:", err));
 
 serve(
   {fetch: app.fetch, port: Number(process.env.PORT) || 8787, hostname: "0.0.0.0"},

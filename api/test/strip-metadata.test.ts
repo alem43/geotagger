@@ -70,3 +70,24 @@ test("webp: drops EXIF/XMP chunks, clears VP8X flags, fixes RIFF size", () => {
 test("garbage returns null", () => {
   assert.equal(stripMetadata(new Uint8Array([0xff, 0xd8, 0x00, 0x01]), "jpg"), null);
 });
+
+test("cleanProfilePictures rewrites only files that carried metadata", async () => {
+  const {mkdtemp, writeFile, readFile, readdir, rm} = await import("node:fs/promises");
+  const {tmpdir} = await import("node:os");
+  const {join} = await import("node:path");
+  const {cleanProfilePictures} = await import("../src/lib/clean-profile-pictures.ts");
+  const dir = await mkdtemp(join(tmpdir(), "geo-pics-"));
+  const sos = [0xff, 0xda, 0, 4, 9, 9, 0xaa, 0xbb, 0xff, 0xd9];
+  const dirty = new Uint8Array([0xff, 0xd8, ...exifApp1(1), ...sos]);
+  const clean = new Uint8Array([0xff, 0xd8, ...sos]);
+  await writeFile(join(dir, "a.jpg"), dirty);
+  await writeFile(join(dir, "b.jpg"), clean);
+  await writeFile(join(dir, "notes.txt"), "not an image");
+  const result = await cleanProfilePictures(dir);
+  assert.deepEqual(result, {checked: 2, cleaned: 1});
+  assert.ok(!has(new Uint8Array(await readFile(join(dir, "a.jpg"))), "GPS-LAT"));
+  assert.deepEqual([...await readFile(join(dir, "b.jpg"))], [...clean]);
+  assert.deepEqual((await readdir(dir)).sort(), ["a.jpg", "b.jpg", "notes.txt"]);
+  assert.deepEqual(await cleanProfilePictures(dir), {checked: 2, cleaned: 0}, "second run changes nothing");
+  await rm(dir, {recursive: true});
+});
