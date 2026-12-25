@@ -66,16 +66,20 @@ function Privacy() {
         </li>
         <li>
           <strong>Render</strong> hosts our API server and stores profile
-          pictures (region: [TODO: Render region]).
+          pictures.
         </li>
         <li>
-          <strong>Turso</strong> hosts our database (region: [TODO: Turso
-          region]).
+          <strong>Turso</strong> hosts our database. Where its servers are and
+          how it protects transfers is described in{' '}
+          <a href="https://turso.tech/privacy-policy">
+            Turso&rsquo;s privacy policy
+          </a>
+          .
         </li>
         <li>
           <strong>Resend</strong> sends password reset emails and receives your
-          email address and first name when you ask for one (region: [TODO:
-          Resend region]).
+          email address and first name when you ask for one. Resend stores data
+          in the United States and keeps email logs for 30 days.
         </li>
         <li>
           <strong>Mapillary</strong> (part of Meta): when you pin a place, our
@@ -101,9 +105,11 @@ function Privacy() {
       <p>
         These services receive your IP address when your browser contacts them.
         Some are based outside your country, including in the United States.
-        Where data goes to the United States we rely on the EU-US Data Privacy
-        Framework or the European Commission&rsquo;s standard contractual
-        clauses. [TODO: confirm the safeguard each provider offers.]
+        Vercel, Render and Resend are certified under the EU-US Data Privacy
+        Framework, and Render and Resend also include the European
+        Commission&rsquo;s standard contractual clauses in their data processing
+        terms. Mapillary, Nominatim and Geoapify are covered by their own
+        privacy policies.
       </p>
 
       <h2>How long we keep it</h2>
@@ -118,7 +124,11 @@ function Privacy() {
         </li>
         <li>Password reset codes: they expire after 30 minutes.</li>
         <li>Security counters: in memory only, for at most 60 minutes.</li>
-        <li>Hosting request logs: [TODO: retention on Vercel and Render].</li>
+        <li>
+          Hosting request logs: as long as the privacy notices of{' '}
+          <a href="https://vercel.com/legal/privacy-notice">Vercel</a> and{' '}
+          <a href="https://render.com/privacy">Render</a> describe.
+        </li>
       </ul>
 
       <h2>Your rights</h2>
